@@ -31,6 +31,7 @@
 #elif ROS_AVAILABLE == 2
 #include "ros/ROS2Visualizer.h"
 #include <rclcpp/rclcpp.hpp>
+#include <std_msgs/msg/bool.hpp>
 #endif
 
 using namespace ov_msckf;
@@ -64,6 +65,21 @@ int main(int argc, char **argv) {
   options.automatically_declare_parameters_from_overrides(true);
   auto node = std::make_shared<rclcpp::Node>("run_subscribe_msckf", options);
   node->get_parameter<std::string>("config_path", config_path);
+
+  // A reset request deliberately terminates only this estimator process.
+  // The flight launch marks the node respawn=true, so OpenVINS is rebuilt
+  // from a clean state while the D435i driver remains running.  This avoids a
+  // RealSense hardware reset and the associated Motion Module failures.
+  auto reset_sub = node->create_subscription<std_msgs::msg::Bool>(
+      "/vio/openvins_reset_request", rclcpp::QoS(1).reliable(),
+      [node](const std_msgs::msg::Bool::SharedPtr msg) {
+        if (!msg->data) {
+          return;
+        }
+        RCLCPP_ERROR(node->get_logger(),
+                     "OpenVINS safety reset requested; restarting estimator process");
+        rclcpp::shutdown();
+      });
 #endif
 
   // Load the config
