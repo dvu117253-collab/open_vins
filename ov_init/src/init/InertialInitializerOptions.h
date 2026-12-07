@@ -75,6 +75,10 @@ struct InertialInitializerOptions {
   /// If we should perform dynamic initialization
   bool init_dyn_use = false;
 
+  /// Without zero-velocity updates, wait for a jerk before the static initialization (OpenVINS default).
+  /// false: initialize as soon as the platform is still (stereo: features triangulate at rest).
+  bool init_wait_for_jerk = true;
+
   /// If we should optimize and recover the calibration in our MLE
   bool init_dyn_mle_opt_calib = false;
 
@@ -129,6 +133,7 @@ struct InertialInitializerOptions {
       parser->parse_config("init_max_disparity", init_max_disparity);
       parser->parse_config("init_max_features", init_max_features);
       parser->parse_config("init_dyn_use", init_dyn_use);
+      parser->parse_config("init_wait_for_jerk", init_wait_for_jerk, false);
       parser->parse_config("init_dyn_mle_opt_calib", init_dyn_mle_opt_calib);
       parser->parse_config("init_dyn_mle_max_iter", init_dyn_mle_max_iter);
       parser->parse_config("init_dyn_mle_max_threads", init_dyn_mle_max_threads);
@@ -151,6 +156,7 @@ struct InertialInitializerOptions {
     PRINT_DEBUG("  - init_imu_thresh: %.2f\n", init_imu_thresh);
     PRINT_DEBUG("  - init_max_disparity: %.2f\n", init_max_disparity);
     PRINT_DEBUG("  - init_max_features: %.2f\n", init_max_features);
+    PRINT_DEBUG("  - init_wait_for_jerk: %d\n", init_wait_for_jerk);
     if (init_max_features < 15) {
       PRINT_ERROR(RED "number of requested feature tracks to init not enough!!\n" RESET);
       PRINT_ERROR(RED "  init_max_features = %d\n" RESET, init_max_features);
